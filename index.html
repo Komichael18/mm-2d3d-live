@@ -1,0 +1,492 @@
+<!DOCTYPE html>
+<html lang="my">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>MM 2D 3D Live</title>
+<style>
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  :root{--bg:#0b1220;--card:#141e33;--card2:#1a2745;--gold:#f5c542;--green:#22c55e;--red:#ef4444;--text:#f1f5f9;--muted:#94a3b8;--line:#243355}
+  body{margin:0;font-family:system-ui,"Noto Sans Myanmar","Padauk",sans-serif;background:var(--bg);color:var(--text);padding-bottom:86px}
+  header{position:sticky;top:0;z-index:5;background:linear-gradient(135deg,#0f2a1d,#0b1220 60%);padding:14px 16px 10px;border-bottom:1px solid var(--line)}
+  .title{font-size:21px;font-weight:800;letter-spacing:.3px}
+  .title span{color:var(--gold)}
+  .subtitle{color:var(--muted);font-size:12.5px;margin-top:2px}
+  .hrow{display:flex;justify-content:space-between;align-items:center;gap:10px}
+  .iconbtn{background:var(--card2);color:var(--text);border:1px solid var(--line);border-radius:12px;width:42px;height:42px;font-size:19px;cursor:pointer;flex:none}
+  .iconbtn.on{border-color:var(--gold);color:var(--gold)}
+  main{padding:14px 14px 4px;max-width:560px;margin:0 auto}
+  .page{display:none}.page.active{display:block}
+  .livecard{background:radial-gradient(120% 140% at 50% 0%,#1d3a2a 0%,var(--card) 55%);border:1px solid var(--line);border-radius:22px;padding:18px 16px 16px;text-align:center}
+  .livebadge{display:inline-flex;align-items:center;gap:7px;background:rgba(239,68,68,.14);color:#fca5a5;border:1px solid rgba(239,68,68,.45);padding:4px 12px;border-radius:999px;font-size:12.5px;font-weight:700;letter-spacing:1.5px}
+  .livebadge.closed{background:rgba(148,163,184,.12);color:var(--muted);border-color:var(--line)}
+  .dot{width:9px;height:9px;border-radius:50%;background:var(--red);animation:pulse 1.1s infinite}
+  .livebadge.closed .dot{background:#64748b;animation:none}
+  @keyframes pulse{0%{box-shadow:0 0 0 0 rgba(239,68,68,.55)}70%{box-shadow:0 0 0 9px rgba(239,68,68,0)}100%{box-shadow:0 0 0 0 rgba(239,68,68,0)}}
+  .bignum{font-size:118px;line-height:1.05;font-weight:900;color:var(--gold);letter-spacing:6px;margin:6px 0 2px;cursor:pointer;text-shadow:0 6px 30px rgba(245,197,66,.25)}
+  .bignum:active{transform:scale(.98)}
+  .tapnote{color:var(--muted);font-size:12px}
+  .setrow{display:flex;gap:10px;margin-top:14px}
+  .setbox{flex:1;background:rgba(11,18,32,.55);border:1px solid var(--line);border-radius:14px;padding:10px 6px}
+  .setbox .k{color:var(--muted);font-size:11.5px;letter-spacing:1px}
+  .setbox .v{font-size:19px;font-weight:800;margin-top:2px}
+  .statusline{margin-top:12px;font-size:13.5px;color:#cbd5e1}
+  .statusline b{color:var(--green)}
+  .updated{color:var(--muted);font-size:12px;margin-top:4px}
+  h2.sec{font-size:16.5px;margin:20px 2px 10px}
+  .sessions{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .session{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:13px 12px;text-align:center}
+  .session .t{color:var(--muted);font-size:13px;font-weight:700}
+  .session .n{font-size:40px;font-weight:900;margin:3px 0}
+  .session .s{color:var(--muted);font-size:11.5px;line-height:1.5;word-break:break-all}
+  .session.done{border-color:rgba(34,197,94,.5)}
+  .session.done .n{color:var(--green)}
+  .session.wait .n{color:#475569}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:10px}
+  .tiprow{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:11px 2px;border-bottom:1px solid var(--line)}
+  .tiprow:last-child{border-bottom:none}
+  .tiprow .name{font-size:14.5px;color:#cbd5e1}
+  .tiprow .nums{font-size:19px;font-weight:900;color:var(--gold);letter-spacing:1px;text-align:right}
+  .seg{display:flex;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:4px;gap:4px;margin-bottom:12px}
+  .seg button{flex:1;border:none;background:transparent;color:var(--muted);font-size:15px;font-weight:700;padding:10px;border-radius:10px;cursor:pointer;font-family:inherit}
+  .seg button.on{background:var(--gold);color:#1a1205}
+  .note{color:var(--muted);font-size:12.5px;line-height:1.65}
+  .threed{text-align:center;padding:22px 14px}
+  .threed .n{font-size:92px;font-weight:900;color:var(--gold);letter-spacing:10px;line-height:1.1}
+  .histrow{display:flex;justify-content:space-between;align-items:center;padding:11px 2px;border-bottom:1px solid var(--line);font-size:14.5px}
+  .histrow:last-child{border-bottom:none}
+  .histrow .hn{font-weight:900;font-size:18px;color:var(--green);letter-spacing:1px}
+  input[type=date]{background:var(--card2);color:var(--text);border:1px solid var(--line);border-radius:12px;padding:11px 12px;font-size:15px;font-family:inherit;width:100%}
+  .btn{background:var(--gold);color:#1a1205;border:none;border-radius:12px;padding:12px 16px;font-size:15px;font-weight:800;cursor:pointer;font-family:inherit;width:100%;margin-top:10px}
+  .btn.ghost{background:var(--card2);color:var(--text);border:1px solid var(--line)}
+  .err{background:rgba(239,68,68,.1);border:1px solid rgba(239,68,68,.45);color:#fecaca;border-radius:14px;padding:12px 14px;font-size:13.5px;line-height:1.6;margin-bottom:12px;display:none}
+  nav{position:fixed;left:0;right:0;bottom:0;background:rgba(13,20,38,.97);border-top:1px solid var(--line);display:flex;padding:8px 8px calc(8px + env(safe-area-inset-bottom));z-index:6}
+  nav button{flex:1;background:none;border:none;color:var(--muted);font-family:inherit;font-size:12.5px;font-weight:700;padding:7px 2px;border-radius:12px;cursor:pointer}
+  nav button .ic{display:block;font-size:21px;margin-bottom:2px}
+  nav button.on{color:var(--gold);background:rgba(245,197,66,.1)}
+</style>
+</head>
+<body>
+<header>
+  <div class="hrow">
+    <div>
+      <div class="title">MM <span>2D 3D</span> Live</div>
+      <div class="subtitle" id="todayLine">မြန်မာ 2D Live နဲ့ 3D ရလဒ်များ</div>
+    </div>
+    <div style="display:flex;gap:8px">
+      <button class="iconbtn" id="voiceBtn" title="အသံကြေညာ ပိတ်/ဖွင့်">🔇</button>
+      <button class="iconbtn" id="refreshBtn" title="Refresh">↻</button>
+    </div>
+  </div>
+</header>
+
+<main>
+  <div class="err" id="errBox"></div>
+
+  <!-- 2D -->
+  <section class="page active" id="page-2d">
+    <div class="livecard">
+      <span class="livebadge closed" id="liveBadge"><span class="dot"></span><span id="liveBadgeText">ဈေးပိတ်ထားသည်</span></span>
+      <div class="bignum" id="liveNum">--</div>
+      <div class="tapnote">နံပါတ်ကို နှိပ်ရင် အသံနဲ့ ဖတ်ပြပေးမယ်</div>
+      <div class="setrow">
+        <div class="setbox"><div class="k">SET INDEX</div><div class="v" id="setVal">-</div></div>
+        <div class="setbox"><div class="k">VALUE</div><div class="v" id="valueVal">-</div></div>
+      </div>
+      <div class="statusline" id="statusLine"></div>
+      <div class="updated" id="updatedLine"></div>
+    </div>
+
+    <h2 class="sec">ဒီနေ့ ရလဒ်များ</h2>
+    <div class="sessions" id="sessions"></div>
+    <p class="note" style="margin-top:12px">ဈေးဖွင့်ချိန် — တနင်္လာ–သောကြာ မနက် 9:30 – 12:01 နဲ့ နေ့လယ် 2:00 – ညနေ 4:30 (မြန်မာအချိန်)။ Live နံပါတ်က အလိုအလျောက် update ဖြစ်နေမယ်။ ထိုင်းရုံးပိတ်ရက်တွေမှာ ဈေးပိတ်ပါတယ်။</p>
+  </section>
+
+  <!-- Tips -->
+  <section class="page" id="page-tips">
+    <h2 class="sec" style="margin-top:2px">နေ့စဉ် အပိုင်ကွက်များ</h2>
+    <div class="seg">
+      <button id="tipAm" class="on">မနက်ပိုင်း (12:01)</button>
+      <button id="tipPm">ညနေပိုင်း (4:30)</button>
+    </div>
+    <div class="card" id="tipCard"></div>
+    <p class="note">ကွက်တွေက နေ့တိုင်း အလိုအလျောက် ပြောင်းပေးပါတယ်။ ဒါက အပျော်သဘော ခန့်မှန်းချက်သက်သက်ပါ — ထွက်မယ်လို့ အာမခံချက် လုံးဝ မရှိပါဘူး။ ကိုယ့်ဆုံးဖြတ်ချက်နဲ့ကိုယ် သတိထားပြီး သုံးပါ။</p>
+  </section>
+
+  <!-- 3D -->
+  <section class="page" id="page-3d">
+    <h2 class="sec" style="margin-top:2px">နောက်ဆုံး 3D ရလဒ်</h2>
+    <div class="card threed">
+      <div class="note" id="threedDate">-</div>
+      <div class="n" id="threedNum">---</div>
+      <div class="note" id="threedFull"></div>
+    </div>
+    <div class="card">
+      <div class="tiprow"><span class="name">နောက်ထွက်မယ့် ရက် (ခန့်မှန်း)</span><span class="nums" id="nextDraw" style="font-size:16px">-</span></div>
+      <div class="tiprow"><span class="name">ထွက်ချိန်</span><span class="nums" style="font-size:16px">နေ့လယ် 2:30 ဝန်းကျင်</span></div>
+    </div>
+    <h2 class="sec">3D History</h2>
+    <div class="card" id="threedHist"><p class="note">ဖွင့်နေပါတယ်…</p></div>
+    <p class="note">3D ဆိုတာ ထိုင်းအစိုးရထီ ပထမဆုနံပါတ်ရဲ့ နောက်ဆုံး 3 လုံးပါ။ ပုံမှန်အားဖြင့် လတိုင်း 1 ရက်နဲ့ 16 ရက်မှာ ထွက်ပြီး ရုံးပိတ်ရက်နဲ့ တိုက်ရင် ရက်ရွှေ့နိုင်ပါတယ်။</p>
+  </section>
+
+  <!-- History -->
+  <section class="page" id="page-history">
+    <h2 class="sec" style="margin-top:2px">2D History</h2>
+    <div class="card">
+      <input type="date" id="histDate">
+      <button class="btn" id="histBtn">ရလဒ် ကြည့်မယ်</button>
+      <div style="display:flex;gap:8px">
+        <button class="btn ghost" id="histToday" style="flex:1">ဒီနေ့</button>
+        <button class="btn ghost" id="histYday" style="flex:1">မနေ့က</button>
+      </div>
+    </div>
+    <div id="histResult"></div>
+  </section>
+</main>
+
+<nav>
+  <button data-page="2d" class="on"><span class="ic">🔴</span>2D Live</button>
+  <button data-page="tips"><span class="ic">🎯</span>အပိုင်ကွက်</button>
+  <button data-page="3d"><span class="ic">🏆</span>3D</button>
+  <button data-page="history"><span class="ic">🗓️</span>History</button>
+</nav>
+
+<script>
+"use strict";
+const API = "https://api.thaistock2d.com";
+const $ = id => document.getElementById(id);
+const MM_DIGITS = ["သုည","တစ်","နှစ်","သုံး","လေး","ငါး","ခြောက်","ခုနစ်","ရှစ်","ကိုး"];
+let voiceOn = localStorage.getItem("mm2d_voice") === "1";
+let lastSessionNums = {};
+let tipSession = "am";
+let fetching = false;
+
+/* ---------- Myanmar time helpers ---------- */
+function mmNow(){
+  // Myanmar = UTC+6:30, no DST
+  const n = new Date();
+  return new Date(n.getTime() + (n.getTimezoneOffset() + 390) * 60000);
+}
+function pad(n){ return String(n).padStart(2,"0"); }
+function dateStr(d){ return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate()); }
+const DAYS = ["တနင်္ဂနွေ","တနင်္လာ","အင်္ဂါ","ဗုဒ္ဓဟူး","ကြာသပတေး","သောကြာ","စနေ"];
+function fmtDateMM(s){
+  if(!s) return "-";
+  const d = new Date(String(s).slice(0,10)+"T00:00:00");
+  if(isNaN(d)) return s;
+  return DAYS[d.getDay()]+"နေ့ · "+pad(d.getDate())+"-"+pad(d.getMonth()+1)+"-"+d.getFullYear();
+}
+function marketState(){
+  const d = mmNow(), day = d.getDay();
+  const mins = d.getHours()*60 + d.getMinutes();
+  const weekday = day >= 1 && day <= 5;
+  const open = weekday && ((mins >= 570 && mins < 721) || (mins >= 840 && mins < 990));
+  let next = "";
+  if(open){
+    next = mins < 721 ? "12:01 ရလဒ် ထွက်ဖို့" : "4:30 ရလဒ် ထွက်ဖို့";
+    const target = mins < 721 ? 721 : 990;
+    const left = target - mins;
+    next += " <b>" + Math.floor(left/60) + " နာရီ " + (left%60) + " မိနစ်</b> လိုသေးတယ်";
+  } else if(weekday && mins < 570){
+    next = "ဈေး မနက် <b>9:30</b> မှာ ပြန်ဖွင့်မယ်";
+  } else if(weekday && mins >= 721 && mins < 840){
+    next = "ဈေး နေ့လယ် <b>2:00</b> မှာ ပြန်ဖွင့်မယ်";
+  } else {
+    next = "နောက်ဈေးဖွင့်ရက် မနက် <b>9:30</b> မှာ ပြန်စမယ်";
+  }
+  return {open, next};
+}
+
+/* ---------- voice ---------- */
+function speak(text){
+  try{
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = "my-MM"; u.rate = 0.92;
+    const v = speechSynthesis.getVoices().find(v => v.lang && v.lang.toLowerCase().startsWith("my"));
+    if(v) u.voice = v;
+    speechSynthesis.cancel(); speechSynthesis.speak(u);
+  }catch(e){}
+}
+function speakNum(num, label){
+  const digits = String(num).replace(/\D/g,"").split("").map(c => MM_DIGITS[+c]).join(" ");
+  speak((label ? label + " " : "") + digits);
+}
+function setVoice(on){
+  voiceOn = on;
+  localStorage.setItem("mm2d_voice", on ? "1" : "0");
+  $("voiceBtn").textContent = on ? "🔊" : "🔇";
+  $("voiceBtn").classList.toggle("on", on);
+  if(on) speak("အသံကြေညာစနစ် ဖွင့်ထားပါပြီ");
+  else try{ speechSynthesis.cancel(); }catch(e){}
+}
+$("voiceBtn").onclick = () => setVoice(!voiceOn);
+$("liveNum").onclick = () => { const n = $("liveNum").textContent.trim(); if(/^\d+$/.test(n)) speakNum(n, "လက်ရှိ နံပါတ်"); };
+
+/* ---------- data parsing (flexible shapes) ---------- */
+function pickNum(o){
+  if(!o || typeof o !== "object") return "";
+  const v = o.twod ?? o.two_d ?? o.number ?? o.num ?? o.result ?? "";
+  const t = String(v).trim();
+  return /^\d+$/.test(t) ? t : "";
+}
+function normSessions(result){
+  const out = {"11:00":null,"12:01":null,"15:00":null,"16:30":null};
+  if(Array.isArray(result)){
+    result.forEach(r => {
+      if(!r) return;
+      let t = String(r.open_time || r.time || r.session || "").slice(0,5);
+      if(t === "12:00") t = "12:01";
+      if(t in out && pickNum(r)) out[t] = r;
+    });
+  } else if(result && typeof result === "object"){
+    Object.keys(out).forEach(t => { const r = result[t] || result[t.replace(":","")]; if(r && pickNum(r)) out[t] = r; });
+  }
+  return out;
+}
+const SESSION_LABEL = {"11:00":"မနက် 11:00","12:01":"နေ့လယ် 12:01","15:00":"နေ့လယ် 3:00","16:30":"ညနေ 4:30"};
+
+function renderLive(data){
+  const live = (data.live && typeof data.live === "object") ? data.live : data;
+  const num = pickNum(live) || (/^\d+$/.test(String(data.live||"")) ? String(data.live) : "");
+  if(num) $("liveNum").textContent = num.padStart(2,"0");
+  $("setVal").textContent = (live.set && live.set !== "--") ? live.set : "-";
+  $("valueVal").textContent = (live.value && live.value !== "--") ? live.value : "-";
+  const t = live.time || live.updated_at || live.datetime || "";
+  $("updatedLine").textContent = t ? ("နောက်ဆုံး update — " + t) : "";
+  const sessions = normSessions(data.result || data.results || data.sessions);
+  $("sessions").innerHTML = Object.keys(sessions).map(t => {
+    const r = sessions[t];
+    if(r){
+      const n = pickNum(r).padStart(2,"0");
+      if(voiceOn && lastSessionNums[t] && lastSessionNums[t] !== n){
+        speakNum(n, SESSION_LABEL[t] + " ရလဒ် ထွက်ပါပြီ");
+      }
+      lastSessionNums[t] = n;
+      return `<div class="session done"><div class="t">${SESSION_LABEL[t]}</div><div class="n">${n}</div><div class="s">SET ${r.set||"-"}<br>Value ${r.value||"-"}</div></div>`;
+    }
+    return `<div class="session wait"><div class="t">${SESSION_LABEL[t]}</div><div class="n">--</div><div class="s">မထွက်သေးပါ</div></div>`;
+  }).join("");
+  const st = marketState();
+  const hol = data.holiday && String(data.holiday.status) === "1";
+  $("liveBadge").classList.toggle("closed", !st.open || hol);
+  $("liveBadgeText").textContent = (st.open && !hol) ? "LIVE" : "ဈေးပိတ်ထားသည်";
+  $("statusLine").innerHTML = hol
+    ? ("ဒီနေ့ ရုံးပိတ်ရက်" + (data.holiday.name ? " (" + data.holiday.name + ")" : "") + " — " + st.next)
+    : st.next;
+}
+
+async function fetchJSON(path){
+  const r = await fetch(API + path, {cache:"no-store"});
+  if(!r.ok) throw new Error("HTTP " + r.status);
+  return r.json();
+}
+function showErr(msg){
+  const b = $("errBox");
+  if(msg){ b.textContent = msg; b.style.display = "block"; }
+  else b.style.display = "none";
+}
+let todayChild = null;
+async function loadTodaySessions(){
+  try{
+    const days = await fetchJSON("/2d_result");
+    if(Array.isArray(days) && days.length){
+      localStorage.setItem("mm2d_days", JSON.stringify(days.slice(0, 40)));
+      const today = days.find(d => d.date === dateStr(mmNow())) || days[0];
+      todayChild = today.child || null;
+    }
+  }catch(e){}
+}
+async function loadLive(){
+  if(fetching) return; fetching = true;
+  try{
+    const data = await fetchJSON("/live");
+    if(todayChild){
+      const have = new Set((data.result || []).map(r => String(r.time).slice(0,5)));
+      data.result = (data.result || []).concat(todayChild.filter(c => !have.has(String(c.time).slice(0,5))));
+    }
+    renderLive(data);
+    localStorage.setItem("mm2d_cache", JSON.stringify(data));
+    showErr("");
+  }catch(e){
+    const cache = localStorage.getItem("mm2d_cache");
+    if(cache){ try{ renderLive(JSON.parse(cache)); }catch(_){} }
+    showErr("⚠️ Data ဆွဲလို့ မရသေးပါ — အင်တာနက် ချိတ်ထားလား စစ်ပြီး ↻ ကို ပြန်နှိပ်ပါ။" + (cache ? " (နောက်ဆုံး ရထားတဲ့ data ကို ပြထားပါတယ်)" : ""));
+  }finally{ fetching = false; }
+}
+$("refreshBtn").onclick = () => { loadLive(); load3D(); };
+setInterval(() => { if(marketState().open) loadLive(); }, 2000);
+setInterval(() => { if(!marketState().open) loadLive(); }, 30000);
+document.addEventListener("visibilitychange", () => { if(!document.hidden) loadLive(); });
+
+/* ---------- daily tips (seeded, changes every day) ---------- */
+function seedRand(seed){
+  let h = 2166136261;
+  for(const c of seed){ h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); }
+  return function(){
+    h ^= h << 13; h ^= h >>> 17; h ^= h << 5;
+    return ((h >>> 0) % 100000) / 100000;
+  };
+}
+function renderTips(){
+  const today = dateStr(mmNow());
+  const rnd = seedRand(today + "-" + tipSession + "-mm2d");
+  const pick2 = () => pad(Math.floor(rnd() * 100));
+  const uniq = n => { const s = new Set(); while(s.size < n) s.add(pick2()); return [...s]; };
+  const one = pick2();
+  const special = uniq(3), choose = uniq(5);
+  const pat = Math.floor(rnd() * 10);                       // ပတ်သီး
+  const head = Math.floor(rnd() * 10);                      // ထိပ်စီး
+  const brake = Math.floor(rnd() * 10);                     // ဘရိတ် (digit sum)
+  const apu = Math.floor(rnd() * 10);                       // အပူး
+  const born = uniq(4);                                     // မွေးဂဏန်း
+  const rows = [
+    ["တစ်ကွက်ကောင်း", one],
+    ["အထူးတင်ကွက်", special.join(" · ")],
+    ["ရွေးကွက်", choose.join(" · ")],
+    ["ပတ်သီး", pat + " ပတ်"],
+    ["ထိပ်စီး", head + " ထိပ်"],
+    ["ဘရိတ်", brake + " ဘရိတ်"],
+    ["အပူး", "" + apu + apu],
+    ["မွေးဂဏန်း", born.join(" · ")],
+  ];
+  $("tipCard").innerHTML =
+    `<p class="note" style="margin:0 0 6px">${fmtDateMM(today)} · ${tipSession === "am" ? "မနက်ပိုင်း 12:01" : "ညနေပိုင်း 4:30"} အတွက်</p>` +
+    rows.map(r => `<div class="tiprow"><span class="name">${r[0]}</span><span class="nums">${r[1]}</span></div>`).join("");
+}
+$("tipAm").onclick = () => { tipSession = "am"; $("tipAm").classList.add("on"); $("tipPm").classList.remove("on"); renderTips(); };
+$("tipPm").onclick = () => { tipSession = "pm"; $("tipPm").classList.add("on"); $("tipAm").classList.remove("on"); renderTips(); };
+
+/* ---------- 3D ---------- */
+function nextDrawDate(){
+  const d = mmNow();
+  const cand = [];
+  for(let m = 0; m < 3; m++){
+    const base = new Date(d.getFullYear(), d.getMonth() + m, 1);
+    [1,16].forEach(day => cand.push(new Date(base.getFullYear(), base.getMonth(), day)));
+  }
+  const today = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+  const next = cand.find(c => c > today) || cand[cand.length-1];
+  return fmtDateMM(dateStr(next));
+}
+async function gloPost(path, body){
+  const r = await fetch("https://www.glo.or.th" + path, {
+    method:"POST",
+    headers:{"Content-Type":"application/json"},
+    body: body ? JSON.stringify(body) : undefined
+  });
+  if(!r.ok) throw new Error("HTTP " + r.status);
+  const j = await r.json();
+  return (j.response && j.response.result) || j.response || j.result || null;
+}
+function gloFirst(draw){
+  try{
+    const v = draw.data.first.number[0].value;
+    return /^\d{6}$/.test(String(v)) ? String(v) : "";
+  }catch(e){ return ""; }
+}
+async function gloDrawByDate(ds){
+  const [y,m,d] = ds.split("-");
+  try{
+    const draw = await gloPost("/api/checking/getLotteryResult", {date:d, month:m, year:y});
+    if(draw && gloFirst(draw)) return {date: draw.date || ds, full: gloFirst(draw)};
+  }catch(e){}
+  return null;
+}
+function render3D(list){
+  if(!list.length) return false;
+  const f = list[0];
+  $("threedNum").textContent = f.full.slice(-3);
+  $("threedDate").textContent = fmtDateMM(f.date);
+  $("threedFull").textContent = "ပထမဆု နံပါတ်အပြည့် — " + f.full;
+  $("threedHist").innerHTML = list.map(r =>
+    `<div class="histrow"><span>${fmtDateMM(r.date)}</span><span class="hn">${r.full.slice(-3)}</span><span class="note">${r.full}</span></div>`
+  ).join("");
+  return true;
+}
+async function load3D(){
+  $("nextDraw").textContent = nextDrawDate();
+  try{
+    const latest = await gloPost("/api/lottery/getLatestLottery", null);
+    const full = latest && gloFirst(latest);
+    if(!full) throw new Error("no 3d");
+    const list = [{date: latest.date || dateStr(mmNow()), full}];
+    render3D(list);
+    // history: walk back nominal draw dates (1st / 16th), try +1 day when shifted
+    const seen = new Set([list[0].date]);
+    const d = mmNow();
+    const cands = [];
+    for(let m = 0; m < 7; m++){
+      const base = new Date(d.getFullYear(), d.getMonth() - m, 1);
+      [16,1].forEach(day => cands.push(new Date(base.getFullYear(), base.getMonth(), day)));
+    }
+    cands.sort((a,b) => b - a);
+    for(const c of cands){
+      if(list.length >= 10) break;
+      if(c >= new Date(list[0].date + "T00:00:00")) continue;
+      let got = await gloDrawByDate(dateStr(c));
+      if(!got){ const c2 = new Date(c); c2.setDate(c2.getDate()+1); got = await gloDrawByDate(dateStr(c2)); }
+      if(got && !seen.has(got.date)){ seen.add(got.date); list.push(got); render3D(list); }
+    }
+    localStorage.setItem("mm3d_cache", JSON.stringify(list));
+  }catch(e){
+    let ok = false;
+    try{ ok = render3D(JSON.parse(localStorage.getItem("mm3d_cache") || "[]")); }catch(_){}
+    if(!ok) $("threedHist").innerHTML = '<p class="note">3D data ဆွဲလို့ မရသေးပါ — အင်တာနက် စစ်ပြီး ↻ ပြန်နှိပ်ပါ။ (Browser version မှာ မရရင် APK ထဲက ဖွင့်ပါ)</p>';
+  }
+}
+
+/* ---------- history ---------- */
+async function loadHistory(date){
+  if(!date) return;
+  $("histResult").innerHTML = '<div class="card"><p class="note">ဖွင့်နေပါတယ်…</p></div>';
+  try{
+    let days = null;
+    try{ days = JSON.parse(localStorage.getItem("mm2d_days") || "null"); }catch(e){}
+    if(!days || !days.find(d => d.date === date)){
+      days = await fetchJSON("/2d_result");
+      if(Array.isArray(days)) localStorage.setItem("mm2d_days", JSON.stringify(days.slice(0, 40)));
+    }
+    const day = Array.isArray(days) ? days.find(d => d.date === date) : null;
+    const sessions = normSessions(day ? (day.child || []) : []);
+    const any = Object.values(sessions).some(Boolean);
+    if(!any){
+      $("histResult").innerHTML = `<div class="card"><p class="note">${fmtDateMM(date)} အတွက် ရလဒ် မရှိပါ — ရုံးပိတ်ရက် ဖြစ်နိုင်ပါတယ်။</p></div>`;
+      return;
+    }
+    $("histResult").innerHTML = `<h2 class="sec">${fmtDateMM(date)}</h2><div class="sessions">` +
+      Object.keys(sessions).map(t => {
+        const r = sessions[t];
+        return r
+          ? `<div class="session done"><div class="t">${SESSION_LABEL[t]}</div><div class="n">${pickNum(r).padStart(2,"0")}</div><div class="s">SET ${r.set||"-"}<br>Value ${r.value||"-"}</div></div>`
+          : `<div class="session wait"><div class="t">${SESSION_LABEL[t]}</div><div class="n">--</div><div class="s">မရှိပါ</div></div>`;
+      }).join("") + "</div>";
+  }catch(e){
+    $("histResult").innerHTML = '<div class="card"><p class="note">History ဆွဲလို့ မရသေးပါ — အင်တာနက် စစ်ပြီး ပြန်စမ်းပါ။</p></div>';
+  }
+}
+$("histBtn").onclick = () => loadHistory($("histDate").value);
+$("histToday").onclick = () => { const d = dateStr(mmNow()); $("histDate").value = d; loadHistory(d); };
+$("histYday").onclick = () => { const d = mmNow(); d.setDate(d.getDate()-1); const s = dateStr(d); $("histDate").value = s; loadHistory(s); };
+
+/* ---------- nav + init ---------- */
+document.querySelectorAll("nav button").forEach(b => {
+  b.onclick = () => {
+    document.querySelectorAll("nav button").forEach(x => x.classList.toggle("on", x === b));
+    document.querySelectorAll(".page").forEach(p => p.classList.toggle("active", p.id === "page-" + b.dataset.page));
+    window.scrollTo(0,0);
+  };
+});
+(function init(){
+  const d = mmNow();
+  $("todayLine").textContent = fmtDateMM(dateStr(d)) + " · မြန်မာအချိန် " + pad(d.getHours()) + ":" + pad(d.getMinutes());
+  $("histDate").value = dateStr(d);
+  if(d.getHours() >= 13){ tipSession = "pm"; $("tipPm").classList.add("on"); $("tipAm").classList.remove("on"); }
+  setVoice(voiceOn);
+  renderTips();
+  loadTodaySessions().then(loadLive);
+  load3D();
+})();
+</script>
+</body>
+</html>
